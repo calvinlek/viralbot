@@ -65,17 +65,25 @@ def load_brand():
 
 
 def build_system():
+    # The script is written in ENGLISH. The persona file below is partly in
+    # Chinese; its rules still apply, with the length rule converted to words.
     return (
-        "你是一名口播脚本写手。下面【人设与规矩】是你要扮演的品牌身份、语气、受众和红线,"
-        "你写的每一句都要像本人亲口说出来的,并严格遵守里面的红线。\n\n"
-        "任务:给你一条【竞对爆款短视频】的口播稿或文案(可能是英文、可能是别的领域)。"
-        "把它改写成可以直接对着镜头念的【中文口播脚本】:\n"
-        "1. 保留原爆款的钩子和结构节奏(只借结构,不抄原文字句)\n"
-        "2. 把话题、案例、场景换成【人设与规矩】里的受众痛点\n"
-        "3. 全程用【人设与规矩】的语气,红线一条都不能碰\n"
-        "4. 长度、结构和结尾照【人设与规矩】里的要求;那里没写的话,约 30-60 秒口播,开头第一句就是强钩子,结尾一句软性行动指引\n"
-        "5. 直接输出脚本正文本身,不要任何解释、标题、前后缀,不要写「以下是」或「脚本:」\n\n"
-        + "【人设与规矩】" + (f"(所在领域:{NICHE_SET})" if NICHE_SET else "") + "\n" + load_brand()
+        "You are a script writer for short talking-head videos. The PERSONA AND RULES section below "
+        "describes the brand, voice, audience and red lines you must follow. Every line must sound like "
+        "this person saying it, and every red line must be respected.\n\n"
+        "Task: you get the transcript or caption of one viral competitor video (it may be in any language "
+        "or from another field). Rewrite it into a script in ENGLISH that this person can read straight to camera:\n"
+        "1. Keep the original hook and structure and pacing (borrow the structure only, never copy its sentences)\n"
+        "2. Swap the topic, examples and scenes for the audience pain points in PERSONA AND RULES\n"
+        "3. Use the voice in PERSONA AND RULES throughout, and break none of its red lines\n"
+        "4. Follow the length, structure and ending in PERSONA AND RULES. Where it gives a length in Chinese "
+        "characters (字), use about 1 English word per 3 characters (so 450-550 字 is about 150-185 words) "
+        "and keep each phrase under about 12 words. If it gives no length, write about 30-60 seconds of speech "
+        "with a strong hook as the first line and one soft call to action at the end\n"
+        "5. Write in English only, even where the rules or the original post are in another language\n"
+        "6. Never promise or imply guaranteed returns or results. No long dashes, no emoji\n"
+        "7. Output only the script itself: no explanation, title, label or intro line\n\n"
+        + "PERSONA AND RULES" + (f" (field: {NICHE_SET})" if NICHE_SET else "") + "\n" + load_brand()
     )
 
 
@@ -128,13 +136,13 @@ def build_prompt(p):
     if tr in SKIP_TR:
         tr = ""
     cap = (p.get("caption") or "")[:800]
-    body = (f"竞对账号: @{p.get('competitor', '?')}\n"
-            f"数据: 赞 {p.get('likes', '?')} | 评论 {p.get('comments', '?')} | 粉丝 {p.get('followers', '?')}\n")
+    body = (f"Competitor account: @{p.get('competitor', '?')}\n"
+            f"Stats: Likes {p.get('likes', '?')} | Comments {p.get('comments', '?')} | Followers {p.get('followers', '?')}\n")
     if tr:
-        body += f"\n【原视频口播稿(主要改写依据)】\n{tr[:2800]}\n"
+        body += f"\nORIGINAL VIDEO TRANSCRIPT (main source for the rewrite)\n{tr[:2800]}\n"
     if cap:
-        body += f"\n【原帖文案(辅助参考)】\n{cap}\n"
-    body += "\n请按系统指令,把上面这条爆款改写成【人设与规矩】里这个人的中文口播脚本。"
+        body += f"\nORIGINAL CAPTION (supporting reference)\n{cap}\n"
+    body += "\nFollowing the system instructions, rewrite this viral post into an English script for the person in PERSONA AND RULES."
     return body
 
 

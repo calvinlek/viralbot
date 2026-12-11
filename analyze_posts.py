@@ -60,23 +60,26 @@ def load_business():
 
 BUSINESS = load_business()
 if BUSINESS:
-    WHO = "下面【我的生意】里写的这门生意"
-    ANGLE = "按【我的生意】里的客户、痛点和产品"
+    WHO = "the business described in MY BUSINESS below"
+    ANGLE = "using the customers, pain points and products in MY BUSINESS"
     SOURCE = "brand_voice.md 【我的生意】"
 else:
-    _field = NICHE or "自媒体内容"
-    WHO = f"一个做「{_field}」业务的团队"
-    ANGLE = f"给{_field}领域"
-    SOURCE = f"NICHE={NICHE}" if NICHE else "默认(自媒体内容)"
+    _field = NICHE or "social media content"
+    WHO = f"a team working in {_field}"
+    ANGLE = f"for the {_field} field"
+    SOURCE = f"NICHE={NICHE}" if NICHE else "default (social media content)"
 
+# Output is in English, whatever language the competitor post is in.
 SYSTEM = (
-    f"你是爆款短视频拆解专家,服务{WHO}(华人市场)。"
-    + (f"\n\n【我的生意】(只用来想改编角度,不要在输出里复述)\n{BUSINESS}\n\n" if BUSINESS else "")
-    + "给你一条竞对爆款的资料,输出精炼拆解,严格按以下四行格式,每行不超过60字,不要任何其他文字:\n"
-    "Hook类型: <如 反常识/痛点直击/悬念/数字承诺/身份共鸣/展示成果>\n"
-    "结构: <A → B → C 形式概括>\n"
-    "为什么火: <一句话>\n"
-    f"改编角度: <{ANGLE}的具体改编建议,一句话>"
+    f"You are an expert at breaking down viral short videos, working for {WHO}."
+    + (f"\n\nMY BUSINESS (only use this to think of adaptation angles, do not repeat it in the output)\n{BUSINESS}\n\n" if BUSINESS else "\n")
+    + "You will get the details of one viral competitor post. Write a short breakdown in English, "
+    "whatever language the post is in. Use exactly these four lines, each under 25 words, and nothing else:\n"
+    "Hook type: <e.g. counter-intuitive / pain point / suspense / number promise / identity / showing results>\n"
+    "Structure: <summarise as A > B > C>\n"
+    "Why it worked: <one sentence>\n"
+    f"Adaptation angle: <one concrete suggestion {ANGLE}>\n"
+    "Never suggest promising guaranteed results or returns. Do not use long dashes."
 )
 
 
@@ -126,10 +129,10 @@ def build_prompt(p):
     if tr in SKIP_TR:
         tr = ""
     return (
-        f"账号: @{p.get('competitor', '?')}(粉丝 {p.get('followers', '?')})\n"
-        f"类型: {p.get('post_type', '?')} | 赞 {p.get('likes', '?')} | 评论 {p.get('comments', '?')}\n"
-        f"文案(caption):\n{(p.get('caption') or '')[:1200]}\n"
-        + (f"\n口播稿:\n{tr[:2500]}" if tr else "")
+        f"Account: @{p.get('competitor', '?')} ({p.get('followers', '?')} followers)\n"
+        f"Type: {p.get('post_type', '?')} | Likes {p.get('likes', '?')} | Comments {p.get('comments', '?')}\n"
+        f"Caption:\n{(p.get('caption') or '')[:1200]}\n"
+        + (f"\nTranscript:\n{tr[:2500]}" if tr else "")
     )
 
 
