@@ -21,3 +21,16 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python sync_content.py
+      # TikTok:competitors 表里 tracker = TT 的账号。没有 TT 账号就什么都不做。
+      # continue-on-error:TikTok 抓取失败也不挡住 Instagram 的转录/分析/网页更新。
+      - name: Sync TikTok competitors
+        continue-on-error: true
+        env:
+          TRACKER: TT
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DAYS_BACK: ${{ vars.DAYS_BACK }}
+          TT_RESULTS_LIMIT: ${{ vars.TT_RESULTS_LIMIT }}
+          TT_DOWNLOAD_VIDEOS: ${{ vars.TT_DOWNLOAD_VIDEOS }}
+        run: python sync_content.py
