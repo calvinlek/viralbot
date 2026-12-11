@@ -25,12 +25,20 @@ CDN links let previously skipped videos transcribe); status / transcript /
 ai_breakdown are never in the payload, so worked rows are never clobbered.
 engagement_rate and viral_score are generated columns — never written.
 
-Env (required): TRACKER ("IG" or "AI"), APIFY_TOKEN, SUPABASE_URL,
+Env (required): TRACKER ("IG", "TT" or "AI"), APIFY_TOKEN, SUPABASE_URL,
                 SUPABASE_SERVICE_ROLE_KEY
 Env (tuning, all optional -- set as GitHub Actions *Variables*):
      MIN_ER (0.02)  MIN_COMMENTS (15)  MIN_ENGAGE (20)  OUTLIER_X (1.5)
      TOP_N_PER_COMP (3)  MAX_PER_COMP (15)  DAYS_BACK (60)
      RESULTS_LIMIT (50)  MAX_ROWS (2500)
+     TT_RESULTS_LIMIT (30)  TT_DOWNLOAD_VIDEOS (1)
+
+TikTok (TRACKER=TT): one Apify run (clockworks~tiktok-scraper) returns the
+posts with the author's follower count on each, so there is no profile step.
+Post ids are stored as "tt_<video id>" so they never clash with IG shortcodes.
+TT_DOWNLOAD_VIDEOS=1 asks Apify to store each video file (a paid add-on) so
+transcribe_videos.py has something to download; set 0 to skip transcripts
+and save that cost.
 """
 
 import json
@@ -76,6 +84,8 @@ MAX_PER_COMP   = _envi("MAX_PER_COMP", 15)    # cap per account, so one big
 DAYS_BACK      = _envi("DAYS_BACK", 60)       # lookback window (free volume)
 RESULTS_LIMIT  = _envi("RESULTS_LIMIT", 50)   # posts scraped per account (costs $)
 MAX_ROWS       = _envi("MAX_ROWS", 2500)      # dashboard payload cap
+TT_RESULTS_LIMIT   = _envi("TT_RESULTS_LIMIT", 30)  # TikTok posts per account (costs $)
+TT_DOWNLOAD_VIDEOS = (os.environ.get("TT_DOWNLOAD_VIDEOS") or "1").strip() not in ("0", "false", "no")
 
 
 # ---------------------------------------------------------------------------
@@ -124,6 +134,13 @@ def fetch_competitors():
         if "instagram.com" in n:
             parts = [p for p in urllib.parse.urlparse(n).path.split("/") if p]
             if not parts or parts[0] in ("p", "reel", "reels", "stories", "tv"):
+                print(f"  WARNING: skipping non-profile link: {n[:60]}")
+                continue
+            n = parts[0]
+        elif "tiktok.com" in n:
+            parts = [p for p in urllib.parse.urlparse(
+                n if "://" in n else "https://" + n).path.split("/") if p]
+            if not parts or not parts[0].startswith("@"):
                 print(f"  WARNING: skipping non-profile link: {n[:60]}")
                 continue
             n = parts[0]
@@ -218,6 +235,48 @@ def post_type(p):
                  "Video" if p.get("isVideo") else "Image")
 
 
+def tiktok_to_posts(items, days_back, today_dt):
+    """Reshape clockworks~tiktok-scraper items into the IG-style dicts that
+    to_rows() reads, and build the follower map from authorMeta.fans."""
+    posts, followers, old = [], {}, 0
+    cutoff = today_dt.timestamp() - days_back * 86400
+    for it in items:
+        if it.get("errorCode") or it.get("error") or not it.get("id"):
+            posts.append({"error": it.get("errorCode") or it.get("error") or "no id"})
+            continue
+        author = it.get("authorMeta") or {}
+        u = (author.get("name") or "").lower().strip()
+        fans = author.get("fans") or 0
+        if u and fans:
+            followers[u] = int(fans)
+        ct = it.get("createTime")
+        if isinstance(ct, (int, float)) and ct < cutoff:
+            old += 1
+            continue
+        media = it.get("mediaUrls") or []
+        is_slides = bool(it.get("isSlideshow") or it.get("slideshowImageLinks"))
+        tags = [h.get("name") for h in (it.get("hashtags") or [])
+                if isinstance(h, dict) and h.get("name")]
+        posts.append({
+            "shortCode": f"tt_{it['id']}",
+            "ownerUsername": u,
+            "likesCount": it.get("diggCount") or 0,
+            "commentsCount": it.get("commentCount") or 0,
+            "caption": it.get("text") or "",
+            "type": "Sidecar" if is_slides else "Video",
+            "isVideo": not is_slides,
+            "timestamp": ct if ct is not None else it.get("createTimeISO"),
+            "displayUrl": (it.get("videoMeta") or {}).get("coverUrl"),
+            "videoUrl": (media[0] if media and not is_slides else None),
+            "hashtags": tags,
+            "postUrl": it.get("webVideoUrl")
+                       or f"https://www.tiktok.com/@{u}/video/{it['id']}",
+        })
+    if old:
+        print(f"  skipped {old} posts older than {days_back} days")
+    return posts, followers
+
+
 def to_rows(posts, followers_map, today):
     """Group the scrape by account, judge each account against ITSELF, and
     guarantee every account contributes its best few posts."""
@@ -247,7 +306,7 @@ def to_rows(posts, followers_map, today):
                 "comments": comments,
                 "followers": fol,
                 "post_date": parse_date(p.get("timestamp")),
-                "post_url": f"https://www.instagram.com/p/{p['shortCode']}/",
+                "post_url": p.get("postUrl") or f"https://www.instagram.com/p/{p['shortCode']}/",
                 "thumbnail_url": p.get("displayUrl") or p.get("imageUrl") or None,
                 "video_url": p.get("videoUrl") or None,
                 "hashtags": ", ".join(tags) if isinstance(tags, list) else str(tags),
@@ -355,26 +414,44 @@ def main():
           f"engagements>={OUTLIER_X}x own median | floor {MIN_ENGAGE} | "
           f"keep {TOP_N_PER_COMP}-{MAX_PER_COMP} per account")
 
-    profiles = run_actor(token, "apify~instagram-profile-scraper",
-                         {"usernames": names}, "Step 1 profiles")
-    followers = {}
-    for pr in profiles:
-        u = (pr.get("username") or "").lower().strip()
-        c = pr.get("followersCount") or pr.get("followers") or 0
-        if u and c:
-            followers[u] = int(c)
-    print(f"  followers for {len(followers)}/{len(names)}")
+    if TRACKER == "TT":
+        # Latest posts per profile, date-filtered here rather than with the
+        # actor's paid date filter. Followers ride along on every post.
+        items = run_actor(token, "clockworks~tiktok-scraper",
+                          {"profiles": names,
+                           "profileScrapeSections": ["videos"],
+                           "profileSorting": "latest",
+                           "resultsPerPage": TT_RESULTS_LIMIT,
+                           "excludePinnedPosts": False,
+                           "shouldDownloadVideos": TT_DOWNLOAD_VIDEOS,
+                           "shouldDownloadCovers": False},
+                          "TikTok posts")
+        posts, followers = tiktok_to_posts(items, DAYS_BACK,
+                                           datetime.now(timezone.utc))
+        print(f"  scraped {len(items)} TikTok posts (<= {TT_RESULTS_LIMIT}/account, "
+              f"videos {'downloaded' if TT_DOWNLOAD_VIDEOS else 'not downloaded'}) | "
+              f"followers for {len(followers)}/{len(names)}")
+    else:
+        profiles = run_actor(token, "apify~instagram-profile-scraper",
+                             {"usernames": names}, "Step 1 profiles")
+        followers = {}
+        for pr in profiles:
+            u = (pr.get("username") or "").lower().strip()
+            c = pr.get("followersCount") or pr.get("followers") or 0
+            if u and c:
+                followers[u] = int(c)
+        print(f"  followers for {len(followers)}/{len(names)}")
 
-    try:
-        suggest_competitors(profiles)
-    except Exception as exc:
-        print(f"[Suggest] skipped ({exc})")
+        try:
+            suggest_competitors(profiles)
+        except Exception as exc:
+            print(f"[Suggest] skipped ({exc})")
 
-    posts = run_actor(token, "apify~instagram-post-scraper",
-                      {"username": names, "resultsLimit": RESULTS_LIMIT,
-                       "onlyPostsNewerThan": f"{DAYS_BACK} days"}, "Step 2 posts")
-    print(f"  scraped {len(posts)} posts (last {DAYS_BACK} days, "
-          f"<= {RESULTS_LIMIT}/account)")
+        posts = run_actor(token, "apify~instagram-post-scraper",
+                          {"username": names, "resultsLimit": RESULTS_LIMIT,
+                           "onlyPostsNewerThan": f"{DAYS_BACK} days"}, "Step 2 posts")
+        print(f"  scraped {len(posts)} posts (last {DAYS_BACK} days, "
+              f"<= {RESULTS_LIMIT}/account)")
 
     today = datetime.now(timezone.utc).date().isoformat()
     rows = to_rows(posts, followers, today)
