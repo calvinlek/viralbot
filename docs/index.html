@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh"><head>
+<html lang="zh">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="60">
 <script>
 /* 主题:light(默认)/ dark / system,存在 localStorage 'vr-theme',整个网站共用 */
 (function () {
@@ -25,24 +25,569 @@
   window.addEventListener('storage', function (e) { if (e.key === KEY) { pref = e.newValue || 'light'; changed(); } });
 })();
 </script>
-<title>爆款雷达 · 还在加载</title>
+<title>Calvin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{color-scheme:light;--bg:#f5f6fa;--text:#151b26;--muted:#586276;--faint:#8a93a4;--ring:#dfe3ea}
-  :root[data-theme="dark"]{color-scheme:dark;--bg:#0a0d13;--text:#e8e8ea;--muted:#9a9aa2;--faint:#6e6e78;--ring:#2a2f3a}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-       background:var(--bg);color:var(--text);text-align:center;padding:24px;
-       font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-  .spin{width:34px;height:34px;margin:0 auto 26px;border:3px solid var(--ring);
-        border-top-color:#ff785a;border-radius:50%;animation:s 1s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-  h1{font-size:23px;margin:0 0 14px;font-weight:600}
-  p{margin:8px 0;color:var(--muted);font-size:15px;line-height:1.75}
-  .hint{margin-top:30px;font-size:13.5px;color:var(--faint)}
-  @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-</style></head><body><div>
-  <div class="spin"></div>
-  <h1>你的页面还在加载中,请稍等</h1>
-  <p>第一次大约需要 20-60 分钟。</p>
-  <p>这一页会自己刷新,你可以先去忙别的。</p>
-  <p class="hint">等很久都没变?回到安装 SOP 第 7 步,<br>到仓库的 Actions 看 Sync Content 有没有跑完。</p>
-</div></body></html>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6fa; --card: #ffffff; --card-hi: #f2f4f8; --border: #e1e5ed; --border-hi: #c8d0dd;
+    --text: #151b26; --muted: #586276; --faint: #8a93a4; --accent: #2563eb; --green: #11905a;
+    --orange: #c2690b; --pink: #d6336c; --red: #d92d2d; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #e0561f;
+    --header-bg: rgba(245,246,250,.88); --inset: #f5f6fa; --embed: #eceff5;
+    --shim-a: #eceff5; --shim-b: #f8f9fc; --scroll: #c8d0dd; --scroll-hi: #a9b3c3; --ghost: #b3bccb;
+    --cnt-bg: rgba(21,27,38,.06); --shadow: rgba(30,40,60,.13); --overlay: rgba(245,246,250,.92);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d13; --card: #11151d; --card-hi: #151a24; --border: #1d2430; --border-hi: #2c3546;
+    --text: #e8ecf3; --muted: #8a94a6; --faint: #5b6577; --accent: #5ea1ff; --green: #3fd68f;
+    --orange: #f0a33f; --pink: #ff6b9d; --red: #ff5c5c; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #ff7a4d;
+    --header-bg: rgba(10,13,19,.86); --inset: #0c0f16; --embed: #080b10;
+    --shim-a: #0b0e15; --shim-b: #121826; --scroll: #232c3b; --scroll-hi: #2c3546; --ghost: #2c3546;
+    --cnt-bg: rgba(255,255,255,.06); --shadow: rgba(0,0,0,.45); --overlay: rgba(6,8,12,.88);
+  }
+  :root {
+    --font: 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --disp: 'Space Grotesk', 'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-color: var(--scroll) var(--bg); }
+  body { background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased; }
+  ::selection { background: rgba(94,161,255,.3); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hi); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  .ic { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none; }
+
+  header { position: sticky; top: 0; z-index: 50; background: var(--header-bg);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border); padding: 13px 20px 12px; }
+  .hrow { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; max-width: 1440px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .mark { width: 31px; height: 31px; border-radius: 9px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--fire1), var(--fire2));
+    box-shadow: 0 4px 16px rgba(255,92,80,.35); }
+  .mark .ic { width: 17px; height: 17px; color: #fff; }
+  h1 { font-family: var(--disp); font-size: 16.5px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; line-height: 1.15; }
+  h1 small { display: block; color: var(--faint); font-family: var(--font); font-weight: 400;
+    font-size: 10.5px; letter-spacing: 0; }
+
+  .search { position: relative; }
+  .search > .ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--faint); width: 13.5px; pointer-events: none; }
+  input#fSearch { background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px 8px 32px; font-size: 13px; font-family: var(--font);
+    width: 200px; transition: border-color .18s, background .18s; }
+  input#fSearch:hover { border-color: var(--border-hi); }
+  input#fSearch:focus { border-color: var(--accent); outline: none; }
+  input#fSearch::placeholder { color: var(--faint); }
+
+  select, .btn { background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; font-family: var(--font);
+    cursor: pointer; transition: border-color .18s, background .18s, color .18s;
+    display: inline-flex; align-items: center; gap: 6px; }
+  select:hover, .btn:hover { border-color: var(--border-hi); background: var(--card-hi); }
+  .btn:active { transform: scale(.97); }
+  .btn.on { border-color: var(--accent); color: var(--accent); background: rgba(94,161,255,.08); }
+
+  .tabs { display: flex; gap: 7px; flex-wrap: wrap; max-width: 1440px; margin: 12px auto 0; }
+  .trow { display: flex; align-items: flex-start; gap: 10px; max-width: 1440px; margin: 12px auto 0; }
+  .trow .tabs { flex: 1; margin: 0; }
+  .tab { display: inline-flex; align-items: center; gap: 7px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6.5px 14px;
+    font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+    transition: border-color .18s, background .18s, color .18s, transform .18s; }
+  .tab:hover { border-color: var(--border-hi); color: var(--text); }
+  .tab .cnt { font-family: var(--disp); font-weight: 600; font-size: 11px;
+    background: var(--cnt-bg); padding: 1.5px 7.5px; border-radius: 99px;
+    font-variant-numeric: tabular-nums; }
+  .tab.on { color: var(--text);
+    background: linear-gradient(135deg, rgba(255,138,61,.15), rgba(255,77,109,.15));
+    border-color: rgba(255,120,90,.45); }
+  .tab.on .cnt { background: rgba(255,120,90,.25); }
+  body.dragging .tab.droppable { border-style: dashed; border-color: var(--accent); }
+  .tab.over { background: rgba(94,161,255,.22); color: var(--text); transform: scale(1.07); }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; max-width: 1440px; margin: 9px auto 0; align-items: center; }
+  .chips .lbl { font-size: 12px; color: var(--faint); margin-right: 2px; }
+  .chip2 { display: inline-flex; align-items: center; gap: 5.5px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4.5px 12px;
+    font-size: 12px; color: var(--muted); cursor: pointer; user-select: none;
+    transition: border-color .18s, color .18s, background .18s;
+    font-variant-numeric: tabular-nums; }
+  .chip2 .ic { width: 12.5px; height: 12.5px; }
+  .chip2:hover { border-color: var(--border-hi); color: var(--text); }
+  .chip2.on { border-color: rgba(240,163,63,.6); color: var(--orange); background: rgba(240,163,63,.08); }
+
+  main { max-width: 1440px; margin: 22px auto; padding: 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 18px; }
+
+  .card { position: relative; background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    transition: transform .22s cubic-bezier(.2,.7,.3,1), border-color .22s, box-shadow .22s;
+    animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+  .card:hover { transform: translateY(-3px); border-color: var(--border-hi);
+    box-shadow: 0 12px 32px var(--shadow); }
+  .card.outlier::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--fire1), var(--fire2)); z-index: 2; }
+  .card[draggable] { cursor: grab; }
+  .card.lifting { opacity: .45; }
+  .card.saved { border-color: var(--green); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .embed { position: relative; width: 100%; aspect-ratio: 4/5; background: var(--embed); }
+  .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .embed .ph { position: absolute; inset: 0; display: grid; place-items: center;
+    background: linear-gradient(110deg, var(--shim-a) 8%, var(--shim-b) 18%, var(--shim-a) 33%);
+    background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+  .embed .ph .ic { width: 30px; height: 30px; color: var(--ghost); stroke-width: 1.6; }
+  @keyframes shimmer { to { background-position-x: -200%; } }
+
+  .meta { padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .row1 { display: flex; align-items: center; gap: 7px; font-size: 13px; flex-wrap: wrap; }
+  .handle { color: var(--ghost); cursor: grab; display: inline-flex; }
+  .handle .ic { width: 13px; height: 13px; }
+  .who { font-weight: 600; color: var(--accent); text-decoration: none; }
+  .who:hover { text-decoration: underline; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 500;
+    padding: 2.5px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .badge .ic { width: 10.5px; height: 10.5px; }
+  .badge.bnew { color: var(--pink); border-color: rgba(255,107,157,.45); background: rgba(255,107,157,.07); }
+  .badge.bhorse { color: var(--orange); border-color: rgba(240,163,63,.45); background: rgba(240,163,63,.07); }
+  .badge.bbait { color: var(--accent); border-color: rgba(94,161,255,.4); background: rgba(94,161,255,.07); }
+  .date { margin-left: auto; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  .nums { display: flex; gap: 6px; flex-wrap: wrap; }
+  .num { display: inline-flex; align-items: center; gap: 5px; background: var(--inset);
+    border: 1px solid var(--border); border-radius: 9px; padding: 5px 9px;
+    font-size: 11px; color: var(--muted); }
+  .num .ic { width: 11.5px; height: 11.5px; }
+  .num b { font-family: var(--disp); color: var(--text); font-size: 12.5px; font-weight: 600;
+    font-variant-numeric: tabular-nums; }
+  .num.hot { border-color: rgba(255,122,77,.35); }
+  .num.hot .ic, .num.hot b { color: var(--hot); }
+  .num.x { border-color: rgba(240,163,63,.35); }
+  .num.x .ic, .num.x b { color: var(--orange); }
+  .num.er .ic, .num.er b { color: var(--green); }
+
+  .cap { color: var(--muted); font-size: 12.5px; line-height: 1.55; display: -webkit-box;
+    -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .cap.open { -webkit-line-clamp: unset; }
+  .cap b { color: var(--text); font-weight: 600; }
+  .ai { border-left: 2px solid var(--orange); background: rgba(240,163,63,.06);
+    padding: 8px 11px; border-radius: 0 10px 10px 0; font-size: 12px; line-height: 1.65;
+    color: var(--muted); }
+  .ai b { color: var(--orange); font-weight: 600; }
+  .mine { border-left: 2px solid var(--green); background: rgba(63,214,143,.06);
+    padding: 8px 11px; border-radius: 0 10px 10px 0; font-size: 12px; line-height: 1.65;
+    color: var(--muted); cursor: pointer; display: -webkit-box; -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+  .mine.open { -webkit-line-clamp: unset; }
+  .mine b { color: var(--green); font-weight: 600; }
+
+  .srow { display: flex; align-items: center; gap: 7px; }
+  .srow label { font-size: 12px; color: var(--faint); }
+  .status { flex: 1; padding: 6px 9px; font-size: 12.5px; }
+  .status.s未处理 { color: var(--muted); }
+  .status.s拍摄中 { color: var(--orange); border-color: rgba(240,163,63,.5); }
+  .status.s已处理 { color: var(--green); border-color: rgba(63,214,143,.5); }
+  .status.s跳过 { color: var(--red); border-color: rgba(255,92,92,.5); }
+  .abtn { display: inline-flex; align-items: center; gap: 5px; background: var(--inset);
+    color: var(--muted); border: 1px solid var(--border); border-radius: 9px;
+    padding: 6px 10px; font-size: 11.5px; font-family: var(--font); cursor: pointer;
+    text-decoration: none; transition: color .18s, border-color .18s, transform .1s; }
+  .abtn .ic { width: 12px; height: 12px; }
+  .abtn:hover { color: var(--accent); border-color: rgba(94,161,255,.5); }
+  .abtn:active { transform: scale(.95); }
+
+  .more { text-align: center; margin: 28px 0 44px; }
+  .more button { background: var(--card); color: var(--accent); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 30px; font-size: 14px; font-family: var(--font);
+    cursor: pointer; transition: border-color .18s, background .18s; }
+  .more button:hover { border-color: var(--border-hi); background: var(--card-hi); }
+
+  .empty { color: var(--faint); text-align: center; padding: 70px 0; display: flex;
+    flex-direction: column; align-items: center; gap: 12px; font-size: 14px; }
+  .empty .ic { width: 34px; height: 34px; stroke-width: 1.5; color: var(--ghost); }
+
+  footer { color: var(--faint); font-size: 11px; text-align: center; padding: 22px; }
+
+  #toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(8px);
+    background: var(--card-hi); border: 1px solid var(--border-hi); border-radius: 11px;
+    padding: 11px 20px; font-size: 13px; display: none; z-index: 99; opacity: 0;
+    box-shadow: 0 12px 32px var(--shadow); transition: opacity .2s, transform .2s; }
+  #toast.show { display: block; opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .theme { display: inline-flex; gap: 2px; padding: 3px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; }
+  .theme button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--faint); cursor: pointer;
+    transition: color .18s, background .18s; }
+  .theme button:hover { color: var(--text); }
+  .theme button[aria-pressed="true"] { background: var(--card-hi); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-hi); }
+  .theme .ic { width: 15px; height: 15px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.5l7.1-.6z"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m10 8 6 4-6 4Z"/><rect x="2" y="4" width="20" height="16" rx="3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
+  <symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+</svg>
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <div class="mark"><svg class="ic"><use href="#i-flame"/></svg></div>
+      <h1>Calvin Dashboard<small id="updated"></small></h1>
+    </div>
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg>
+      <input id="fSearch" placeholder="搜文案 / hashtag / 账号"></div>
+    <select id="fTracker"><option value="">全部 Tracker</option></select>
+    <select id="fComp"><option value="">全部 Competitor</option></select>
+    <select id="fSort">
+      <option value="x">按 爆款倍数 (vs 自家平均)</option>
+      <option value="score">按 Viral Score</option>
+      <option value="er">按 Engagement Rate</option>
+      <option value="comments">按 Comments</option>
+      <option value="likes">按 Likes</option>
+      <option value="date">按 最新日期</option>
+    </select>
+    <button class="btn" id="fVideo"><svg class="ic"><use href="#i-video"/></svg>只看视频</button>
+
+    <a class="btn" href="team.html" target="_top" title="工作台"><svg class="ic"><use href="#i-users"/></svg>工作台</a>
+  </div>
+  <div class="trow"><div class="tabs" id="tabs"></div>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button type="button" data-t="dark" title="深色" aria-label="深色"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button type="button" data-t="system" title="跟随系统" aria-label="跟随系统"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    </div>
+  </div>
+  <div class="chips" id="presets"></div>
+  <div class="chips" id="trends"></div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none"><svg class="ic"><use href="#i-search"/></svg>没有符合条件的帖子</div>
+  <div class="more" id="moreWrap" style="display:none"><button id="moreBtn">载入更多</button></div>
+</main>
+<footer>数据来源 Supabase · 每周自动更新 · 状态更改即时同步全团队 · 视频由 Instagram 官方 embed 播放</footer>
+<div id="toast"></div>
+<script id="data" type="application/json">[{"id": "Df5Cu00E3jI", "tracker": "Calvin Dashboard 竞对", "competitor": "nethanchew", "caption": "[Advising High-Net-Worth Business Owners and Insurance Planning - November Intake] Are You Just Selling Insurance, or Are You Solving Business Problems?\n\nAnother round of Advising High-Net-Worth Business Owners and Insurance Planning completed at the Singapore College of Insurance (SCI)!\n\nOne of the biggest differences between advising individuals and business owners is that business owners don't just think about their personal finances. They think about their employees, shareholders, competitors, succession and the future of their businesses.\n\nDuring this session, we went beyond textbooks and insurance product knowledge.\n\nWe explored the psychology of business owners, different stakeholder perspectives and how solutions such as keyman insurance, deferred compensation, buy-sell agreements and retirement planning can be integrated into real business situations. We even went through actual Product Illustrations so that attendees can see for themselves how it works\n\nAs someone who regular", "transcript": "", "brk": "Hook类型: 痛点直击\n结构: 痛点抛出（卖保险vs解难题）→ 进阶方法（洞察老板心理与企业方案）→ 行动号召（招募与培训）\n为什么火: 直击同业顾问只会卖产品、不懂高端客户痛点的软肋，吸引想提升能力的同行\n改编角度: 针对想做财富管理和传承的求职者，强调不仅学产品，更要掌握高净值客户的遗嘱信托与传承规划", "my": "Oh because actually, many people think legacy planning is just about writing a will.\n\nOk so generally speaking, people think you only need to look at this when you have millions, or when you are much older.\n\nThis is what we call a common misunderstanding in wealth management.\n\nOne reason why this happens is because people view a will as just a piece of paper for distribution.\n\nFor example, a will is actually immediate gifting, while a trust lets you decide who gets what, and when.\n\nThis means you can protect your hard earned assets and prevent family disputes down the road.\n\nAnother point is about generating passive income from a lump sum in the bank.\n\nFor example, when your other investments have matured, you want reliable options instead of leaving cash idle.\n\nThis means your wealth can keep working for you while preserving as much as possible for the next generation.\n\nThe third area is about family harmony through proper legacy planning.\n\nFor example, you map out your wishes clearly so your children do not have to guess what you wanted.\n\nThis means you are not just passing down money, but also protecting relationships among family members.\n\nOverall, this is what we do when we sit down to look at retirement and legacy planning together.\n\nClients used to leave their lump sum sitting in the bank without knowing how to generate steady passive income.\n\nWith the right structure in place, they now have clear options for passive income and proper will planning.\n\nLet me draw your attention to the next step, which is a meeting to see if these solutions are suitable for u plus do a risk assessment.\n\nDo ask me if u have any questions.", "tags": "FinancialAdviser, InsurancePlanning, EstatePlanning, BusinessOwners, SingaporeCollegeOfInsurance", "bait": false, "type": "Carousel", "likes": 32, "comments": 2, "er": 1.84, "followers": 1851, "date": "2026-11-18", "url": "https://www.instagram.com/p/Df5Cu00E3jI/", "video": false, "ratio": 0, "score": 2.05, "status": "未处理", "x": 0}, {"id": "Dge5EkChT7Z", "tracker": "Calvin Dashboard 竞对", "competitor": "kinwills.singapore", "caption": "Warren Buffett was worth more than US$157 billion. Guess how much his kids get.\nHis answer says a lot about what every parent should really leave behind.\nIf your family has never talked about this, send it to the person you’d want to start with.\n\n*For educational purposes only, not financial/legal advice.\n.\n#finance #legal #singapore #willwriting #estateplanning\n.\n[ Singapore, money, wills, estate planning, finance, wealth, dinks, cpf, government, sg]", "transcript": "He was worth more than 157 billion US dollars. Guess how much of it his kids would get? Warren Buffett passed away this week at 96 years old. He had 3 kids and a fortune of that size. So you'll see his children are sad for life. But his will doesn't work the way most people think. He has rewritten his will many times. Because his plan kept changing as he watched his kids grow up. And every version came back to this same question. How much is too much for my children? He and his late first wife had an answer. Leave your kids enough so that they can do anything. But not enough, they do nothing. So with 157 billion dollars, where do you draw that line? His answer to that is nearly all of it goes to charity. And his kids inherit very little of it personally. What he left them is a job of giving it all away. And that only was if you truly trust the people your kids have grown into. In a lot of families here, kids see the will for the first time after the funeral. And that's when the questions about the HDB, the condo, start. So his advice to every parent was simple. When your children have grown up, make sure they know what exactly they have to do. So they never have to ask why when you're not there to answer. That's what his kids really inherited. If your family never had this talk, send it to a person you want to plan your life with.", "brk": "Hook类型: 名人八卦/反常识\n结构: 抛出巴菲特巨额资产谜题 → 引出“给太多变废人”的遗嘱哲学 → 对比普通家庭因缺乏沟通导致分产矛盾 → 号召提前规划与家人沟通\n为什么火: 用世界首富的遗嘱八卦打破常规认知，精准戳中父母对“留财富还是留祸害”的焦虑与对家庭和谐的渴望\n改编角度: 结合本地HDB和遗嘱痛点，强调生前通过遗嘱与信托把房产和资产分配讲清楚，才能避免孩子在灵堂争产并维护家庭和谐", "my": "Ok so generally speaking, people think leaving wealth for the next generation just means writing a simple will and leaving everything behind.\n\nMost families believe that once you pass away, your kids can just divide the condo or the cash in the bank without any planning ahead.\n\nActually, that is not how legacy planning works at all.\n\nOne reason why people face family disputes is because they never discuss will and trust planning while they are still around.\n\nFor example: a 70-year-old retiree with a lump sum of 1m in the bank might wonder how to generate passive income and preserve wealth for the next generation.\n\nA will is for immediate gifting, but a trust lets you decide who gets what, and when.\n\nThis means you can protect your assets and keep family harmony instead of leaving your children to guess after a funeral.\n\nFor example, proper legacy planning means your wealth goes to the right people at the right time without causing confusion.\n\nAnother reason why people get stuck is because they think wealth planning is only for the ultra-wealthy.\n\nActually, anyone who wants to generate passive income or plan for retirement needs to look at wills, trusts, and legacy planning early on.\n\nFor example, you can sit down to review your investments, retirement needs, and legacy goals all in one go.\n\nThis means your passive income is sorted out, and your family knows what to expect in the future.\n\nOverall, all this is just a summary and I will have to meet you to see what you want to achieve and do a risk assessment.\n\nDo ask me if u have any questions.", "tags": "finance, legal, singapore, willwriting, estateplanning", "bait": false, "type": "Video", "likes": 23, "comments": 1, "er": 0.37, "followers": 6415, "date": "2026-12-03", "url": "https://www.instagram.com/p/Dge5EkChT7Z/", "video": true, "ratio": 0, "score": 0.41, "status": "未处理", "x": 1.1}, {"id": "DfGVJ33TkRz", "tracker": "Calvin Dashboard 竞对", "competitor": "kinwills.singapore", "caption": "Sg drama recap part 1\n.\nTwo houses. Two grandsons. One small change to Grandpa’s will, and one grandson walked away with zero.\nA real Singapore court case, part 1 of 4. Follow for part 2.\n\nIf you haven’t written a will, book a free 10-minute will consultation call today! Link is in our bio.\n.\n*For educational purposes only, not financial/legal advice.\n.\n#singapore #wills #estateplanning #legal\n.\n[Singapore, wills, estate planning, inheritance, property, joint ownership, court case, grandparents, family, sg]", "transcript": "Okey, saya perlu beritahu anda tentang kes ini kerana saya tidak berhenti memikirkan tentangnya. Ini adalah kes Singapura dari tahun ini. Jadi ada ini Puan, dia adalah perempuan yang sangat berjaya, mempunyai banyak propiti di Singapura, dan dia bantu mempercayai dua orang perempuan kerana ibu bapa mereka terlepas kepada Puan dan Puan untuk bercayakan ketika mereka berdekatan. Dan sebab dia sangat berat, dia ada dua rumah di diri sendiri. Jadi untuk tahun, dia akan berkata sama perkara, satu rumah atau satu anak perempuan. Itu berjaya dan sangat berat. Tapi pada masa kejadian 92, dia membuat sebuah wilayah. Dan dalam wilayah ini, dia kemudian memuji rumahnya. Kenapa? Sebab orang tua bapa yang berlalu di rumah dan membuangkan untuk renovasi salah satu rumahnya. Okey, cukup berat, ia berguna. Tetapi ini adalah apapun yang berlaku. rumah yang dia berikan anak perempuan yang lebih mudah, Puan sebenarnya hanya berkumpul dengan perempuan. Jadi apabila perempuan menghubungi, rumah itu sebenarnya menjadi perempuan. Dan dalam wilayah perempuan, dia sebenarnya membuang rumahnya kepada anak perempuan yang lebih mudah. Jadi sekarang anak perempuan yang lebih mudah mengambil dua rumah, semasa orang yang lebih mudah mengambil 0. Tetapi itu bukan bahawa drama sebenar di keluarga ini. Ada pembentangan dan pembentangan pembentangan dan pembentangan. Pada masa kemudian, berkata, jangan lupa.", "brk": "Hook类型: 真实悬念\n结构: 真实豪门争产案例 → 遗嘱漏洞解析 → 引导预约咨询\n为什么火: 用新加坡本土真实法庭案例作引子，揭示遗嘱细节不当导致家庭反目与财产归零的戏剧性结果。\n改编角度: 结合新加坡本地真实遗产争夺案例，剖析遗嘱与信托如何避免财产分配不公并维护家庭和谐。", "my": "Oh because actually, two houses, two children, one small change to the will and someone walked away with zero.\n\nOk so generally speaking, most people think writing a will is just about signing a piece of paper and leaving everything to the family. They assume once it is down in writing, the assets will simply split evenly without any issues.\n\nThis is what we call a common family misunderstanding. Actually, asset distribution can go sideways when the details and structure are not clear from the start.\n\nFor example: a retiree with a lump sum in the bank might want to generate passive income while keeping wealth preserved for the next generation. If the plan lacks a proper structure, family members may end up with unexpected outcomes over time.\n\nAnother reason why issues happen is because a will is just immediate gifting. Without proper legacy planning, it does not protect the assets the way a trust can. \n\nThis means when you use a trust, you actually get to decide who gets what, and when. A trust can protect assets and keep family harmony intact instead of leaving things to chance.\n\nOverall, will planning is not just writing a will, it is also about keeping family harmony. You want to make sure your wealth goes to the right people without family disputes.\n\nBefore this happened, clients used to keep their wealth in the bank and wait until issues arose before looking at estate planning. After looking at legacy planning and will and trust planning with a proper structure, they manage to generate passive income and protect their assets properly for the next generation.\n\nOverall, all this is just a summary and I will have to meet you to see if these solutions are suitable for u plus do a risk assessment. Do ask me if u have any questions. Do you want to meet this weekend?", "tags": "singapore, wills, estateplanning, legal", "bait": false, "type": "Video", "likes": 21, "comments": 1, "er": 0.34, "followers": 6415, "date": "2026-10-30", "url": "https://www.instagram.com/p/DfGVJ33TkRz/", "video": true, "ratio": 0, "score": 0.37, "status": "未处理", "x": 1.0}, {"id": "DfhEQOnG1we", "tracker": "Calvin Dashboard 竞对", "competitor": "kinwills.singapore", "caption": "“Most wives think they’d inherit everything.”\n\nWe hear it every week: “It’s all ours anyway, right?” Without a will, Singapore law decides how your husband’s share is split, not the two of you.\n\nIf you have children, you get 50% and your children share the other 50%.\nIf you have no children but his parents are alive, you get 50% and his parents get 50%.\nOnly if there are no children and no parents does everything go to you.\n\nThis applies to assets in his name alone. A flat you own together as joint tenants passes to you directly, but tenants-in-common works differently, so check how yours is held.\n\nThe same rules apply whichever spouse passes first. If you want each other looked after, it has to be written down.\n\nDid you know this? Tell us in the comments, and send it to someone who assumes the same.\n\nBook a free 10-min consultation call, link in bio.\n\nGeneral information only, not legal advice.\n\n#KinWills #WillsSingapore #EstatePlanningSingapore #SingaporeCouples #SGMarriage", "transcript": "", "brk": "Hook类型: 痛点直击/认知颠覆\n结构: 抛出错误认知 → 揭示新加坡法定分配残酷现实 → 给出具体房产和遗嘱解决方案\n为什么火: 用夫妻以为的“理所当然”与法律规定的“各占一半”形成强烈反差，直击家庭资产安全痛点。\n改编角度: 针对本地夫妻拍摄短视频，用真实案例揭秘“丈夫若突发意外，妻子未必能拿走全部资产”的遗嘱真相。", "my": "Oh because actually, \nmost wives think they would inherit everything if anything happens.\n\nThis is what we call an assumption.\nWe hear it every week from clients.\nThey think it is all ours anyway, right?\n\nActually, without a will, the law decides how the share is split.\nIt is not decided by the two of you.\n\nFor example: if you have children, you get 50% and your children share the other 50%.\nThis means your portion is split right there, and younger kids might need someone to manage their share properly.\nSo setting this up early helps keep family harmony clear.\n\nFor example: if you have no children but his parents are alive, you get 50% and his parents get 50%.\nThis means assets in his name alone do not automatically go 100% to you.\nSo checking how assets are held prevents unexpected splits later.\n\nFor example: a flat you own together as joint tenants passes to you directly.\nBut tenants-in-common works differently, so you have to check how yours is held.\nDoing this planning correctly ensures each other is actually looked after.\n\nPreviously, clients thought everything goes to the spouse automatically.\nThey did not check how assets are held in sole names or tenants-in-common.\nAfter going thru this with us, they understand how will and trust planning works.\nThey make sure their wishes are written down properly.\n\nOverall, all this is just a summary and I will have to meet you to see what you want to achieve.\nDo ask me if u have any questions.", "tags": "KinWills, WillsSingapore, EstatePlanningSingapore, SingaporeCouples, SGMarriage", "bait": false, "type": "Carousel", "likes": 23, "comments": 0, "er": 0.36, "followers": 6415, "date": "2026-11-09", "url": "https://www.instagram.com/p/DfhEQOnG1we/", "video": false, "ratio": 0, "score": 0.36, "status": "未处理", "x": 1.0}, {"id": "DgkTxEik8OW", "tracker": "Calvin Dashboard 竞对", "competitor": "angelicaasimm", "caption": "Looking back, I’m really grateful for how much this career has given me.\n\nEspecially the people I’ve met, the relationships I’ve built and the clients who have placed their trust in me over the years. \nThank you for growing alongside me 🥹\n\nThere’s still so much I want to achieve, but as I work towards leadership, I find myself wanting to see others grow and do well too.\n\nI want to develop capable, confident individuals who take pride in their profession and have the freedom to pursue their own definition of success🙆🏼‍♀️\n\nStill as committed to my clients, still as ambitious about my career, just with a bigger vision of what I want to build.\n\nIf this resonates with the kind of career you envision for yourself, coffee’s on me! ☕️\n\nWelcome to @the.sentiagroup @fortitudeassurancemgmt", "transcript": "", "brk": "Hook类型: 身份共鸣\n结构: 感恩过往成长 → 转向团队领导与培养他人 → 发出咖啡邀约与招募\n为什么火: 用真诚的职业复盘引发同频者的共鸣，低门槛邀约喝咖啡降低了互动心理防线\n改编角度: 针对想找财富管理事业的人，分享带团队和成就他人的初心，吸引踏实肯干的新人加入团队", "my": "Oh because actually, many people think getting into wealth management means you need to have a huge portfolio right from day one.\nOk so generally speaking, they assume you have to quit your current job immediately and figure everything out alone.\nActually that is not how it works.\nOne reason why people hesitate is because they worry they do not have enough experience in financial services yet.\nFor example: when you start building your path here, you do not need to know everything about legacy planning instantly.\nThis is what we call structured guidance.\nWe go through investments, passive income generation, and will and trust planning step by step together.\nThis means you learn the actual skills while working on real client scenarios, instead of guessing in the dark.\nAnother thing is that you might think you have to do everything by yourself without any team support.\nActually, we work together to generate sales leads and build proper strategies for clients.\nFor example: when a retiree comes in with a lump sum looking to generate passive income, we look at unit trusts and legacy planning as a team.\nThis means you get hands-on experience handling real cases with proper backup, rather than facing the market alone.\nThe third point is about defining your own career goals in this industry.\nActually, it is not just about personal sales numbers all the time.\nFor example: as you grow, you also get to help others and build a capable team of your own.\nThis means you can pursue leadership while still staying fully committed to your clients and investments.\nOverall, all this is just a summary.\nI will have to meet you to see if this career path is suitable for u and answer any questions you have.\nDo ask me if u have any questions, and do you want to meet this weekend?", "tags": "", "bait": false, "type": "Carousel", "likes": -1, "comments": 1, "er": 0.0, "followers": 6284, "date": "2026-12-05", "url": "https://www.instagram.com/p/DgkTxEik8OW/", "video": false, "ratio": 0, "score": 0.05, "status": "未处理", "x": 1.0}, {"id": "DgICNbiTW16", "tracker": "Calvin Dashboard 竞对", "competitor": "angelicaasimm", "caption": "One thing I’ve learnt over the years is that there’s never just one way to advise a client.\n\nTwo people can need the same amount of coverage, but the way we structure it can be completely different! \n\nAnd that’s something important for anyone entering this industry to understand.\n\nIt’s easy to learn about products and memorise how they work. But knowing when, why and how to use them takes experience, practice and a lot of thinking. \n\nIf you’ve been curious about this career and what the learning process actually looks like, I’d love to meet you! \n\nWelcome to @the.sentiagroup @fortitudeassurancemgmt", "transcript": "Apa yang perlu anda menutupi untuk? Jadi, keadaan ini, ada banyak cara untuk mempunyai. Ini hanya bagaimana anda mahu mempunyai kepada klien anda semasa sejumlah tahun mereka, atau ada rakan yang tidak terlalu baik di pasar.", "brk": "Hook类型: 行业认知反差\n结构: 抛出方案差异现象 → 揭示行业专业本质 → 顺势招募新人\n为什么火: 打破对金融理财行业的刻板印象，展现专业深度与真实成长路径\n改编角度: 针对想加入财策行业的新人，对比死记硬背产品与真正解决客户资产传承难题的区别进行招募", "my": "Oh because actually, what do u need to cover for when u have a lump sum of 1 million in the bank?\n\nMany people think planning your retirement passive income just means buying one standard insurance product. Or they assume legacy planning requires you to lock up all your cash and change your entire investment portfolio at once.\n\nActually, that is not how it works. The way we structure things depends entirely on what you want to achieve for your retirement years.\n\nOne reason why clients look for us is to generate passive income while preserving their wealth. This means we look at your current funds and match them with suitable instruments to build that income stream step by step.\n\nFor example, when u pay for 3 years and hold for 7 more years, your total tenor is 10 years. This lets u manage your cash flow properly while your underlying investments do the work over time.\n\nAnother aspect is legacy planning and will and trust. A will is immediate gifting, while a trust lets u decide who gets what, and when, plus it helps protect your family assets and keep family harmony.\n\nA third part is how we look at your overall suitability and risk assessment. We go thru your current financial position and check which option fits your retirement goals best without causing unnecessary stress to your daily life.\n\nPreviously, many people left their lump sum sitting in the bank because their other investments had matured and they did not know where to start. With the right structure in place, u can turn that idle cash into clear options for generating passive income and preserving wealth for the next generation.\n\nOverall, all this is just a summary and I will have to meet you to see if this product is suitable for u plus do a risk assessment.\n\nDo ask me if u have any questions.", "tags": "", "bait": false, "type": "Video", "likes": -1, "comments": 1, "er": 0.0, "followers": 6284, "date": "2026-11-24", "url": "https://www.instagram.com/p/DgICNbiTW16/", "video": true, "ratio": 0, "score": 0.05, "status": "未处理", "x": 1.0}, {"id": "DgFWKSjTnqv", "tracker": "Calvin Dashboard 竞对", "competitor": "angelicaasimm", "caption": "There’s more to financial advisory than knowing your products.\n\nUnderstanding people, asking the right questions, and learning how to navigate conversations are just as important.\n\nThese are skills that take time, practice, and guidance to develop.\nAnd that’s something I believe training should prepare you for🙆🏼‍♀️\n\nIf you’ve ever been curious about building a career in financial advisory, I’d love to meet you! \n\nWe’ll talk about the good parts, the difficult parts, and everything in between. \nWelcome to @the.sentiagroup @fortitudeassurancemgmt", "transcript": "Bagaimana anda fikir kaya itu, bagaimana anda melihat wang sekarang? Sesetengah perkara yang berlaku dalam keadaan kecil anda membuat anda melihat keadaan keadaan keadaan Jadi belajar bagaimana untuk mencari bantuan anda dan menjadi kebebasan Ya, tetapi menjadi terhormat kepada orang lain itu juga sangat penting Tetapi apa yang anda boleh mengawal adalah menjawab kepada mereka Bukan seorang orang besar", "brk": "Hook类型: 身份共鸣\n结构: 行业现状反思 → 核心软技能剖析 → 招募邀约\n为什么火: 戳中从业者对专业培训的痛点，打破传统销售认知\n改编角度: 吸引想做财富管理的新人，强调团队不仅教产品，更教人性沟通与传承规划", "my": "Oh because actually, \n\nmany people think wealth management is just about knowing financial products and selling policies.\n\nthis is what we call a common misunderstanding in our line of work. \n\nactually, understanding people and asking the right questions are just as important as knowing your products.\n\nfor example, learning how to navigate conversations and listening to clients takes time, practice, and guidance to develop.\n\nOne reason why I want to share this is because building a career in wealth management requires proper training that prepares you for real situations.\n\nlet me go thru with u 3 ways on how we approach this in our team. \n\nFirst, we focus on legacy planning and retirement planning. \n\nthis means u learn how to help clients manage their wealth and generate passive income for their retirement years. \n\nfor example, when a retiree has a lump sum in the bank, u guide them on how to generate passive income while preserving their wealth. \n\nthis helps u build long-term trust with clients and their families.\n\nSecond, we do will and trust planning. \n\nthis is not just about writing a will, but also about keeping family harmony and protecting assets. \n\nfor example, u learn how to explain that a will is immediate gifting, while a trust lets clients decide who gets what and when. \n\nthis allows u to solve real family legacy needs.\n\nThird, we look for hardworking people who have an interest in wealth management to join me. \n\nthis means u get proper guidance and support as u learn the ropes of the business. \n\nfor example, we talk about the good parts, the difficult parts, and everything in between during our chat. \n\nthis gives u a clear picture of what the career actually looks like.\n\nbefore joining us, many people think recruitment and financial advisory are just about pushing products to strangers. \n\nafter joining us and going thru proper training, they realize it is actually about understanding people, building passive income, and doing proper legacy planning.\n\nOverall, all this is just a summary and I will have to meet you to see if this career is suitable for u. \n\ndo ask me if u have any questions.", "tags": "", "bait": false, "type": "Video", "likes": -1, "comments": 1, "er": 0.0, "followers": 6284, "date": "2026-11-23", "url": "https://www.instagram.com/p/DgFWKSjTnqv/", "video": true, "ratio": 0, "score": 0.05, "status": "未处理", "x": 1.0}]</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const SUPA = 'https://ljznhhxkqacsvholjdur.supabase.co';
+const ANON = 'sb_publishable_FpBs9xm222orT-6RpP45HQ_HpkrJgd0';
+const STATUSES = ["未处理", "拍摄中", "已处理", "跳过"];
+document.getElementById('updated').textContent = '更新于 2026-12-11 11:43 (GMT+8)';
+const PAGE = 48;
+let shown = PAGE;
+let videoOnly = false;
+let curTab = '全部';
+
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+const getKey = () => ANON;  // anon key is baked in — safe, can only change status
+const I = n => '<svg class="ic"><use href="#i-' + n + '"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const byRec = {}; DATA.forEach(d => byRec[d.id] = d);
+const TRENDS = [];
+DATA.forEach(d => {
+  d.days = d.date ? Math.max(0, Math.floor((Date.now() - new Date(d.date + 'T00:00:00')) / 864e5)) : null;
+  d.horse = d.followers > 0 && d.followers < 50000 && ((d.x || 0) >= 2 || d.score >= 10);
+});
+const PRESETS = [
+  { k: 'px', icon: 'trend', label: '真爆款 ×2+', f: d => (d.x || 0) >= 2 },
+  { k: 'pn', icon: 'star', label: '近7天', f: d => d.days !== null && d.days <= 7 },
+  { k: 'ph', icon: 'zap', label: '黑马', f: d => d.horse },
+  { k: 'pb', icon: 'magnet', label: '引流帖', f: d => d.bait },
+];
+const presetOn = {};
+
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  t.style.borderColor = ok ? 'var(--green)' : 'var(--red)';
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// filters
+const comps = [...new Set(DATA.map(d => d.competitor))].sort();
+comps.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = '@'+c; $('fComp').appendChild(o); });
+[...new Set(DATA.map(d => d.tracker))].forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; $('fTracker').appendChild(o); });
+
+function matchQ(d) {
+  const q = ($('fSearch').value || '').trim().toLowerCase();
+  return !q || (d.caption + ' ' + (d.tags || '') + ' ' + (d.transcript || '') + ' ' + (d.brk || '') + ' ' + d.competitor).toLowerCase().includes(q);
+}
+
+function basePool() {
+  const t = $('fTracker').value, c = $('fComp').value;
+  return DATA.filter(d => (!t || d.tracker === t) && (!c || d.competitor === c) && (!videoOnly || d.video)
+    && matchQ(d) && PRESETS.every(p => !presetOn[p.k] || p.f(d)));
+}
+
+function filtered() {
+  const s = $('fSort').value;
+  let arr = basePool().filter(d => curTab === '全部' || d.status === curTab);
+  const key = { score:'score', er:'er', comments:'comments', likes:'likes', x:'x' }[s];
+  if (s === 'date') arr.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  else arr.sort((a,b) => (b[key]||0) - (a[key]||0));
+  return arr;
+}
+
+let dragRec = null;
+
+function renderTabs() {
+  const pool = basePool();
+  const counts = { '全部': pool.length };
+  STATUSES.forEach(s => counts[s] = pool.filter(d => d.status === s).length);
+  $('tabs').innerHTML = '';
+  ['全部', ...STATUSES].forEach(name => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (curTab === name ? ' on' : '') + (name !== '全部' ? ' droppable' : '');
+    el.innerHTML = esc(name) + ' <span class="cnt">' + counts[name] + '</span>';
+    el.onclick = () => { curTab = name; shown = PAGE; render(); };
+    if (name !== '全部') {
+      el.ondragover = e => { if (dragRec) { e.preventDefault(); el.classList.add('over'); } };
+      el.ondragleave = () => el.classList.remove('over');
+      el.ondrop = e => {
+        e.preventDefault(); el.classList.remove('over');
+        const d = byRec[dragRec]; dragRec = null;
+        if (d && d.status !== name) setStatus(d, name);
+      };
+    }
+    $('tabs').appendChild(el);
+  });
+}
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const el = e.target, pid = el.dataset.pid;
+      if (!el.querySelector('iframe')) {
+        const f = document.createElement('iframe');
+        f.src = 'https://www.instagram.com/p/' + pid + '/embed/';
+        f.loading = 'lazy'; f.allow = 'autoplay; encrypted-media';
+        el.appendChild(f);
+      }
+      io.unobserve(el);
+    }
+  });
+}, { rootMargin: '400px' });
+
+async function setStatus(d, val) {
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?post_id=eq.' + encodeURIComponent(d.id), {
+      method: 'PATCH',
+      headers: { 'apikey': ANON, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ status: val })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d.status = val;
+    cacheStatus(d.id, val);
+    toast('✓ @' + d.competitor + ' 已移到「' + val + '」', true);
+  } catch (e) {
+    toast('更新失败: ' + e.message + (String(e.message).includes('401') || String(e.message).includes('403') ? ' — 密钥无效?' : ''), false);
+  }
+  render();
+}
+
+function card(d, idx) {
+  const el = document.createElement('div');
+  el.className = 'card' + ((d.x || 0) >= 2 ? ' outlier' : '');
+  el.style.animationDelay = Math.min(idx % PAGE, 14) * 30 + 'ms';
+  el.draggable = true;
+  el.ondragstart = e => {
+    dragRec = d.id;
+    e.dataTransfer.effectAllowed = 'move';
+    el.classList.add('lifting');
+    document.body.classList.add('dragging');
+  };
+  el.ondragend = () => {
+    el.classList.remove('lifting');
+    document.body.classList.remove('dragging');
+    dragRec = null;
+  };
+  const typeIcon = d.video ? 'video' : (d.type === 'Carousel' ? 'layers' : 'image');
+  const days = d.days, horse = d.horse;
+  const ago = days === null ? '' : (days === 0 ? '今天' : days + '天前');
+  const lines = (d.caption || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const hook = lines[0] || '';
+  const tr = (d.transcript && d.transcript !== '(转录失败)' && d.transcript !== '(无口播内容)') ? d.transcript : '';
+  el.innerHTML = `
+    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
+    <div class="meta">
+      <div class="row1">
+        <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
+        <a class="who" href="https://www.instagram.com/${d.competitor}/" target="_blank">@${d.competitor}</a>
+        <span class="badge">${d.type || '-'}</span>
+        ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
+        ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
+        ${d.bait ? '<span class="badge bbait" title="「留言XX」引流打法 — 评论被引流放大,漏斗设计值得学">' + I('magnet') + '引流</span>' : ''}
+        <span class="date" title="${d.date || ''}">${ago}</span>
+      </div>
+      <div class="nums">
+        <span class="num hot" title="Viral Score">${I('flame')}<b>${d.score}</b></span>
+        ${(d.x || 0) >= 2 ? '<span class="num x" title="是自家平均热度的多少倍">' + I('trend') + '<b>×' + d.x + '</b></span>' : ''}
+        <span class="num er" title="Engagement Rate">${I('pct')}<b>${d.er}%</b></span>
+        <span class="num" title="Likes">${I('heart')}<b>${d.likes > 0 ? fmt(d.likes) : '隐藏'}</b></span>
+        <span class="num" title="Comments">${I('msg')}<b>${fmt(d.comments)}</b></span>
+        <span class="num" title="Followers">${I('users')}<b>${fmt(d.followers)}</b></span>
+      </div>
+      <div class="cap" onclick="this.classList.toggle('open')"></div>
+      ${d.brk ? '<div class="ai" onclick="this.classList.toggle(&quot;open&quot;)"></div>' : ''}
+      ${d.my ? '<div class="mine" onclick="this.classList.toggle(&quot;open&quot;)"></div>' : ''}
+      <div class="srow"><label>状态</label><select class="status btn s${d.status}"></select>
+        <button class="abtn copy" title="复制完整文案">${I('copy')}文案</button>
+        ${tr ? '<button class="abtn mic" title="复制视频口播逐字稿">' + I('mic') + '口播</button>' : ''}
+        ${d.my ? '<button class="abtn minec" title="复制我的改写口播稿(可直接拍)">' + I('mic') + '我的稿</button>' : ''}
+        <button class="abtn brief" title="复制拍摄 Brief(数据+Hook+AI拆解+我的稿+口播稿+文案)">${I('clip')}Brief</button>
+        <a class="abtn" href="${d.url}" target="_blank" title="打开 Instagram 原帖">${I('ext')}</a></div>
+    </div>`;
+  const capEl = el.querySelector('.cap');
+  const restTxt = lines.slice(1).join('\n');
+  capEl.innerHTML = hook ? '<b>' + esc(hook) + '</b>' + (restTxt ? '<br>' + esc(restTxt).replace(/\n/g, '<br>') : '') : '';
+  const aiEl = el.querySelector('.ai');
+  if (aiEl) aiEl.innerHTML = '<b>💡 AI 拆解</b><br>' + esc(d.brk).split(String.fromCharCode(10)).join('<br>');
+  const myEl = el.querySelector('.mine');
+  if (myEl) myEl.innerHTML = '<b>🎬 我的版本(可直接拍)</b><br>' + esc(d.my).split(String.fromCharCode(10)).join('<br>');
+  const sel = el.querySelector('.status');
+  STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+  sel.value = d.status;
+  sel.onchange = () => setStatus(d, sel.value);
+  el.querySelector('.copy').onclick = () =>
+    navigator.clipboard.writeText(d.caption || '').then(() => toast('✓ 文案已复制', true));
+  const micBtn = el.querySelector('.mic');
+  if (micBtn) micBtn.onclick = () =>
+    navigator.clipboard.writeText(tr).then(() => toast('✓ 口播稿已复制', true));
+  const mineBtn = el.querySelector('.minec');
+  if (mineBtn) mineBtn.onclick = () =>
+    navigator.clipboard.writeText(d.my).then(() => toast('✓ 我的改写稿已复制', true));
+  el.querySelector('.brief').onclick = () => {
+    const NL = String.fromCharCode(10);
+    const parts = ['🎬 爆款参考 @' + d.competitor + ((d.x || 0) >= 2 ? '(自家平均 ×' + d.x + ')' : ''),
+      '📊 🔥' + d.score + ' | ER ' + d.er + '% | ❤️ ' + (d.likes > 0 ? fmt(d.likes) : '隐藏') +
+      ' | 💬 ' + fmt(d.comments) + ' | 👥 ' + fmt(d.followers) + (ago ? ' | ' + ago : ''),
+      '🔗 ' + d.url, '✍️ Hook: ' + hook];
+    if (d.brk) parts.push('——— AI 拆解 ———', d.brk);
+    if (d.my) parts.push('——— 我的版本(可直接拍)———', d.my);
+    if (tr) parts.push('——— 竞对原口播稿 ———', tr);
+    parts.push('——— 完整文案 ———', d.caption || '');
+    navigator.clipboard.writeText(parts.join(NL)).then(() => toast('✓ Brief 已复制,可直接发给拍摄/剪辑', true));
+  };
+  io.observe(el.querySelector('.embed'));
+  return el;
+}
+
+function render() {
+  renderTabs();
+  const arr = filtered();
+  const grid = $('grid'); grid.innerHTML = '';
+  arr.slice(0, shown).forEach((d, i) => grid.appendChild(card(d, i)));
+  $('empty').style.display = arr.length ? 'none' : '';
+  $('moreWrap').style.display = arr.length > shown ? '' : 'none';
+}
+
+
+function applyStatusCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    Object.keys(c).forEach(rid => { const d = byRec[rid]; if (d) d.status = c[rid]; });
+  } catch (e) {}
+}
+
+function cacheStatus(rid, val) {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    c[rid] = val; localStorage.setItem('st_cache', JSON.stringify(c));
+  } catch (e) {}
+}
+
+// live status refresh (so weekly-baked page shows current statuses)
+async function refreshStatuses() {
+  applyStatusCache(); render();  // last-known statuses first
+  if (Date.now() - (+localStorage.getItem('st_ts') || 0) < 600000) return;  // 10-min throttle
+  localStorage.setItem('st_ts', String(Date.now()));
+  const fresh = {};
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?select=post_id,status', { headers: { 'apikey': ANON } });
+    if (!r.ok) return;
+    (await r.json()).forEach(row => {
+      const d = byRec[row.post_id];
+      if (d) d.status = row.status || '未处理';
+      if (row.status && row.status !== '未处理') fresh[row.post_id] = row.status;
+    });
+    localStorage.setItem('st_cache', JSON.stringify(fresh));
+    render();
+  } catch (e) {}
+}
+
+['fTracker','fComp','fSort'].forEach(id => $(id).onchange = () => { shown = PAGE; render(); });
+$('fSearch').oninput = () => { shown = PAGE; render(); };
+$('fVideo').onclick = () => { videoOnly = !videoOnly; $('fVideo').classList.toggle('on', videoOnly); shown = PAGE; render(); };
+$('moreBtn').onclick = () => { shown += PAGE; render(); };
+
+// preset quick filters
+$('presets').innerHTML = '<span class="lbl">快筛</span>';
+PRESETS.forEach(p => {
+  const c = document.createElement('span'); c.className = 'chip2';
+  c.innerHTML = I(p.icon) + esc(p.label);
+  c.onclick = () => { presetOn[p.k] = !presetOn[p.k]; c.classList.toggle('on', presetOn[p.k]); shown = PAGE; render(); };
+  $('presets').appendChild(c);
+});
+
+// trending hashtags among outlier posts
+if (TRENDS.length) {
+  $('trends').innerHTML = '<span class="lbl">爆款热词</span>';
+  TRENDS.forEach(([tag, n]) => {
+    const c = document.createElement('span'); c.className = 'chip2';
+    c.textContent = '#' + tag + ' ' + n;
+    c.onclick = () => { $('fSearch').value = $('fSearch').value === tag ? '' : tag; shown = PAGE; render(); };
+    $('trends').appendChild(c);
+  });
+} else { $('trends').style.display = 'none'; }
+
+render();
+refreshStatuses();
+</script>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.theme button');
+  function mark() { bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === vrTheme.get())); }); }
+  bs.forEach(function (b) { b.addEventListener('click', function () { vrTheme.set(b.getAttribute('data-t')); }); });
+  document.addEventListener('themechange', mark);
+  mark();
+})();
+</script>
+</body>
+</html>
